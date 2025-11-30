@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SITTA - Aplikasi Pemesanan Bahan Ajar (Vue.js)</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+</head>
+<body>
+  <div id="app" class="container">
+    <header>
+      <h1>SITTA - Pemesanan Bahan Ajar</h1>
+      <p class="subtitle">Sistem sederhana untuk demo penggunaan Vue.js component, data binding, watchers, dan directives.</p>
+    </header>
+
+    <main>
+      <section class="controls">
+        <div class="left">
+          <label>Cabang (UPBJJ):
+            <select v-model="selectedUpbjj">
+              <option value="">Semua</option>
+              <option v-for="(u, i) in upbjjList" :key="i" :value="u">{{ u }}</option>
+            </select>
+          </label>
+
+          <label>Filter Kategori:
+            <select v-model="filterKategori">
+              <option value="">Semua</option>
+              <option v-for="(k, i) in kategoriList" :key="i" :value="k">{{ k }}</option>
+            </select>
+          </label>
+
+          <label>Search:
+            <input v-model="searchText" @keyup.enter="focusSearch" placeholder="Cari kode atau judul..." />
+          </label>
+        </div>
+
+        <div class="right">
+          <cart-component :cart="cart" @remove="removeFromCart" @checkout="checkout"></cart-component>
+        </div>
+      </section>
+
+      <section class="content">
+        <div class="list">
+          <h2>Daftar Bahan Ajar</h2>
+          <p v-if="filteredStok.length===0" class="empty">Tidak ada data bahan ajar sesuai filter.</p>
+          <ul>
+            <li v-for="(item, index) in filteredStok" :key="item.kode" class="book-card">
+              <div class="book-left">
+                <div class="book-index">#{{ index }}</div>
+                <div class="book-title" v-html="formatTitle(item.judul)"></div>
+                <div class="meta">
+                  <span class="badge" :class="{'low': item.qty<=item.safety}">{{ item.kategori }}</span>
+                  <span class="muted">UPBJJ: {{ item.upbjj }}</span>
+                  <span class="muted">Rak: {{ item.lokasiRak }}</span>
+                </div>
+                <div class="notes" v-html="item.catatanHTML"></div>
+              </div>
+              <div class="book-right">
+                <div class="price">{{ $filters.currency(item.harga) }}</div>
+                <div class="stock" :class="{out: item.qty<=0}">Stok: {{ item.qty }}</div>
+
+                <div class="actions">
+                  <button @click="showDetail(item)">Detail</button>
+                  <button @click="addToCart(item)" :disabled="item.qty<=0">Tambah ke Keranjang</button>
+                </div>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="side">
+          <paket-component :paket-list="paket" @addpaket="addPaketToCart"></paket-component>
+
+          <order-form v-if="showOrderForm" :upbjj-list="upbjjList" :pengiriman-list="pengirimanList" :cart="cart"
+            @placeorder="placeOrder" @cancel="showOrderForm=false"></order-form>
+          <button v-else class="btn primary" @click="showOrderForm=true" :disabled="cart.length===0">
+            Lanjutkan ke Form Pemesanan ({{ cart.length }} item)
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <modal-component v-if="modalVisible" :title="modalTitle" @close="modalVisible=false">
+      <template #body>
+        <div class="modal-body">
+          <p><strong>Kode:</strong> {{ modalData.kode }}</p>
+          <p><strong>Judul:</strong> <span v-html="modalData.judul"></span></p>
+          <p><strong>Harga:</strong> {{ $filters.currency(modalData.harga) }}</p>
+          <p><strong>Stok:</strong> {{ modalData.qty }}</p>
+          <p v-html="modalData.catatanHTML"></p>
+        </div>
+      </template>
+    </modal-component>
+
+    <footer>
+      <p>Demo tugas praktikum Vue.js - SITTA. Data contoh disediakan untuk latihan.</p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
